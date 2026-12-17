@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les reserves que no arriben</title>
+<meta name="claude:search" content="Història de dades amb scroll sobre les cancel·lacions de reserves d'hotel segons l'antelació, a partir de 117.395 reserves de dos hotels de Portugal (2015-2017). El lector avança per pantalles amb barres que apareixen pas a pas, petits múltiples filtrables per hotel i una calculadora d'ocupació esperada. Disseny net en gris amb un sol color taronja de destacat. També: data storytelling, scrollytelling, informe interactiu per a un gerent d'hotel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: informe clar i pràctic per a un gerent d'hotel, amb el to d'una secció de gràfics d'un diari
+   IDEA: el llibre de reserves de l'hotel, llegit tram a tram segons l'antelació
+   PICTURE: la barra d'ingressos que es perden i les barres per antelació que passen del gris al taronja
+   COLOUR and TYPE: gris per al context, un sol accent taronja per al risc, blau fosc per a les reserves properes i les accions; Inter
+   LAYOUT: bandes a tot l'ample, una idea per pantalla, gràfic fix amb passos a la troballa principal */
+:root{color-scheme:light dark;
+  --bg:light-dark(#FAFAF9,#111417);--panel:light-dark(#FFFFFF,#191D22);--ink:light-dark(#1F2937,#E8EAED);
+  --muted:light-dark(#5B6470,#A3AAB4);--line:light-dark(#E5E7EB,#2C323A);--gray:light-dark(#A3A9B3,#5E6672);
+  --accent:light-dark(#D9480F,#FF7A45);--navy:light-dark(#1F3A5F,#9DBBE3);--soft:light-dark(#EEF2F7,#1B2532)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:clamp(44px,7vw,96px) max(5vw,16px)}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2{font-weight:700;line-height:1.06;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(34px,5.2vw,52px);max-width:17ch}
+h2{font-size:clamp(28px,3.6vw,40px);max-width:24ch}
+h3{font-size:18px;line-height:1.3;margin:0 0 4px}
+p{margin:0 0 1em;max-width:64ch}
+.kicker{font-size:15px;font-weight:600;color:var(--accent);margin-bottom:14px}
+.sub{color:var(--muted)}
+.small{font-size:14px;color:var(--muted)}
+.takeaway{font-size:19px;font-weight:600;line-height:1.45;margin-top:28px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* 1 · Portada */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:end}
+.lead{font-size:19px}
+.big{font-size:clamp(76px,11vw,132px);font-weight:700;line-height:.92;color:var(--accent);letter-spacing:-.02em;margin:0}
+.big span{font-size:.45em;margin-left:.06em}
+.big-cap{font-size:19px;font-weight:600;margin:10px 0 26px}
+.lab{font-size:15px;color:var(--muted);margin:0 0 6px}
+.stack-bar{display:flex;height:46px;border-radius:6px;overflow:hidden;margin-bottom:10px}
+.stack-bar .ok{background:var(--navy)}.stack-bar .lost{background:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;margin:0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.cue{color:var(--muted);font-size:15px;margin-top:40px}
+
+/* 2 · Hotels */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:24px 0}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.place{color:var(--muted);font-size:15px;margin:0 0 10px}
+.card-big{font-size:40px;font-weight:700;color:var(--navy);line-height:1.1;margin:0 0 12px}
+.card-big span{font-size:17px;font-weight:400;color:var(--ink)}
+.card dl{display:grid;gap:6px;margin:0}
+.card dl div{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:6px;font-size:15px}
+.card dt{color:var(--muted)}.card dd{margin:0;font-weight:600;text-align:right}
+.def{background:var(--soft);border-radius:10px;padding:16px 20px;max-width:none}
+
+/* 3 · Troballa (scrollytelling) */
+.scrolly{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;margin-top:8px}
+.sticky{position:sticky;top:10vh;height:78vh;align-self:start;order:2;display:flex;flex-direction:column}
+#fig-barres{flex:1;min-height:300px}
+.steps{order:1;padding:18vh 0 30vh}
+.step{min-height:72vh;display:flex;align-items:center}
+.step p{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:0;opacity:.4;transition:opacity .3s}
+.step.on p{opacity:1}
+#fig-barres .near rect{fill:var(--navy)}#fig-barres .mid rect{fill:var(--gray)}#fig-barres .far rect{fill:var(--accent)}
+#fig-barres .val{font-size:16px;font-weight:600;fill:var(--ink)}
+#fig-barres .near .val{fill:var(--navy)}#fig-barres .far .val{fill:var(--accent)}
+#fig-barres .lab{font-size:14px;fill:var(--muted)}
+.base{stroke:var(--line)}
+.brk path{fill:none;stroke:var(--accent);stroke-width:1.5}
+.brk text{fill:var(--accent);font-weight:600;font-size:15px}
+
+/* 4 · Robustesa */
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 22px}
+.seg button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--gray);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mini{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 14px 4px}
+.mini h3{font-size:16px}.mini-cap{font-size:14px;color:var(--muted);margin:0}
+.mini-fig{height:150px}
+.ln{fill:none;stroke:var(--navy);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.pt{fill:var(--navy)}.last{fill:var(--accent)}
+.ref{stroke:var(--gray);stroke-dasharray:3 4}
+.reft,.xl{font-size:13px;fill:var(--muted)}
+.vl{font-size:13px;font-weight:600;fill:var(--navy)}.vl.far{fill:var(--accent)}
+
+/* 5 · Quan es cancel·la */
+.t5{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:40px;align-items:start;margin-top:20px}
+.rows{display:grid;gap:10px}
+.r{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.6em;gap:12px;align-items:center}
+.r.head{font-size:14px;color:var(--muted);align-items:end}
+.rl{font-size:15px;color:var(--muted);text-align:right}
+.track{display:flex;align-items:center;gap:8px}
+.bar{height:30px;border-radius:3px;background:var(--gray);flex:none;width:max(3px,calc((100% - 78px) * var(--w)))}
+.rv{font-weight:600;white-space:nowrap}
+.risk .bar{background:var(--accent)}.risk .rv{color:var(--accent)}
+.rm{text-align:right;font-size:15px;color:var(--muted);white-space:nowrap}
+.callout{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.num{font-size:46px;font-weight:700;line-height:1}
+.callout p{font-size:15px;margin:6px 0 18px}.callout p:last-child{margin-bottom:0}
+
+/* 6 · Acció */
+.calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);margin:8px 0 44px;align-items:start}
+.cr{display:grid;grid-template-columns:7.2em 5.6em minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.cl{font-size:15px}
+input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--gray);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.cp{font-size:15px;color:var(--muted)}.cp.risk{color:var(--accent)}
+.reset{font:inherit;font-size:15px;background:none;border:0;color:var(--navy);text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+.calc-out{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:24px;position:sticky;top:20px}
+.out-num{font-size:clamp(60px,8vw,88px);font-weight:700;line-height:1;color:var(--navy)}
+.out-of{font-size:19px;font-weight:600;margin:6px 0 0}
+.meter{height:20px;border-radius:10px;background:color-mix(in srgb,var(--accent) 40%,transparent);overflow:hidden;margin:16px 0 8px}
+#out-bar{height:100%;background:var(--navy);transition:width .4s}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:0;margin:16px 0 0;list-style:none;counter-reset:a}
+.actions li{counter-increment:a;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px}
+.actions li::before{content:counter(a);display:block;font-size:30px;font-weight:700;color:var(--accent);line-height:1;margin-bottom:10px}
+.limits{margin-top:24px;padding:18px 20px;border-radius:10px;background:var(--soft);max-width:none}
+
+/* Mètode */
+.meth .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 48px;margin-top:16px}
+.meth p{font-size:15px;color:var(--muted)}
+
+@media (max-width:860px){
+  .hero,.t5,.calc{grid-template-columns:minmax(0,1fr)}
+  .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .actions{grid-template-columns:minmax(0,1fr)}
+  .scrolly{display:block}
+  .sticky{top:0;height:58vh;z-index:1;background:var(--bg);padding-top:8px}
+  .steps{position:relative;z-index:2;padding:0 0 24vh}
+  .step{min-height:85vh;align-items:flex-end}
+  .step p{opacity:0}.step.on p{opacity:1}
+  .calc-out{position:static}
+}
+@media (max-width:600px){
+  .cards,.minis,.meth .cols{grid-template-columns:minmax(0,1fr)}
+  .r{grid-template-columns:5.6em minmax(0,1fr) 4.2em;gap:8px}
+  .cr{grid-template-columns:6.4em 5em minmax(0,1fr);gap:8px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap hero">
+    <div>
+      <p class="kicker">Reserves d'hotel · Portugal, 2015-2017</p>
+      <h1>Gairebé 4 de cada 10 reserves no arriben mai a l'hotel</h1>
+      <p class="lead">Hem analitzat 117.395 reserves reals de dos hotels portuguesos: el 37,5&nbsp;% es van cancel·lar. Però no totes les reserves tenen el mateix risc. El factor que millor l'anticipa és <strong>amb quanta antelació es va fer la reserva</strong>.</p>
+    </div>
+    <figure style="margin:0" aria-label="El 37,5&nbsp;% de les reserves es cancel·len i s'enduen el 39&nbsp;% dels ingressos reservats">
+      <p class="big">37,5<span>%</span></p>
+      <p class="big-cap">de les reserves es cancel·len abans d'arribar</p>
+      <p class="lab">Ingressos reservats: 42,7&nbsp;M€</p>
+      <div class="stack-bar" aria-hidden="true"><div class="ok" style="width:60.8%"></div><div class="lost" style="width:39.2%"></div></div>
+      <p class="legend"><span><i style="background:var(--navy)"></i>61&nbsp;% arriben (26,0&nbsp;M€)</span><span><i style="background:var(--accent)"></i>39&nbsp;% es perden (16,7&nbsp;M€)</span></p>
+    </figure>
+  </div>
+  <p class="wrap cue">Baixa per veure quines reserves són les que fallen ↓</p>
+</header>
+
+<section class="band alt" id="hotels">
+  <div class="wrap">
+    <h2>Dos hotels, dos models de negoci</h2>
+    <p class="sub">Un hotel urbà a Lisboa i un resort a l'Algarve. Les dades tenen la mateixa estructura per als dos: cada fila és una reserva, amb la data en què es va fer, la data d'arribada i si es va cancel·lar.</p>
+    <div class="cards" id="cards"></div>
+    <p class="def"><strong>Antelació</strong> = dies entre el moment de fer la reserva i el dia d'arribada. Reservar l'1 de febrer per arribar l'1 d'agost són 181 dies d'antelació.</p>
+  </div>
+</section>
+
+<section class="band" id="troballa">
+  <div class="wrap">
+    <h2>Com més d'hora es reserva, més es cancel·la</h2>
+    <p class="sub">Percentatge de reserves cancel·lades segons l'antelació, als dos hotels junts.</p>
+    <div class="scrolly">
+      <div class="sticky"><div class="fig" id="fig-barres"><svg role="img" aria-label="Barres: la cancel·lació puja del 9,7&nbsp;% amb 0-7 dies d'antelació fins al 68&nbsp;% amb més d'un any"></svg></div></div>
+      <div class="steps">
+        <div class="step on" data-step="0"><p><strong>L'última setmana, gairebé tothom arriba.</strong> De les reserves fetes amb 0-7 dies d'antelació només se'n cancel·la 1 de cada 10 (9,7&nbsp;%).</p></div>
+        <div class="step" data-step="1"><p><strong>Cada tram més llarg acumula més cancel·lacions.</strong> Entre una setmana i sis mesos, la taxa puja al 28&nbsp;%, al 38&nbsp;% i al 45&nbsp;%.</p></div>
+        <div class="step" data-step="2"><p><strong>Amb més de sis mesos, més de la meitat no arriba.</strong> El 56&nbsp;% entre sis mesos i un any i el 68&nbsp;% a més d'un any. En conjunt, el 57&nbsp;%: gairebé sis vegades més que les reserves de l'última setmana.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="robustesa">
+  <div class="wrap">
+    <h2>Passa als dos hotels i a tots els canals de venda</h2>
+    <p class="sub">Cancel·lació per tram d'antelació, de l'última setmana (esquerra) a més d'un any (dreta). Tots els gràfics comparteixen la mateixa escala. Passa el ratolí per sobre d'un punt per veure'n el detall.</p>
+    <div class="seg" id="seg-robust" role="group" aria-label="Filtra per hotel">
+      <button type="button" aria-pressed="true" data-f="Tots">Els dos hotels</button>
+      <button type="button" aria-pressed="false" data-f="City">City · Lisboa</button>
+      <button type="button" aria-pressed="false" data-f="Resort">Resort · Algarve</button>
+    </div>
+    <div class="minis" id="minis"></div>
+    <p class="takeaway">En les 18 combinacions (6 grups × 3 filtres), les reserves llunyanes es cancel·len més que les de l'última setmana. La pujada no sempre és regular, i a la reserva directa és més suau, però la direcció és sempre la mateixa.</p>
+    <p class="small">No es mostren els trams amb menys de 50 reserves. La línia discontínua marca el 50&nbsp;%.</p>
+  </div>
+</section>
+
+<section class="band" id="temps">
+  <div class="wrap">
+    <h2>Les reserves llunyanes inflen el llibre de reserves durant mesos</h2>
+    <p class="sub">Quan es cancel·la una reserva? Mediana de dies entre la cancel·lació i el dia d'arribada, segons l'antelació amb què es va fer.</p>
+    <div class="t5">
+      <div class="rows" id="rows"></div>
+      <aside class="callout" id="callout"></aside>
+    </div>
+    <p class="takeaway">No es perden a l'últim moment: quan es cancel·la una reserva feta amb 6-12 mesos d'antelació, la meitat de les vegades és amb més de cinc mesos de marge (mediana: 159&nbsp;dies). El risc és un altre: durant mesos l'hotel sembla més ple del que estarà, i es planifiquen preus, personal i ofertes a partir d'una ocupació que no arribarà.</p>
+  </div>
+</section>
+
+<section class="band alt" id="accio">
+  <div class="wrap">
+    <h2>Tracta cada reserva segons la seva antelació</h2>
+    <p class="sub">Escriu quantes reserves tens per a una data, repartides per antelació, i mira quantes és probable que arribin.</p>
+    <div class="calc">
+      <form id="calc" autocomplete="off">
+        <div class="seg" id="seg-calc" role="group" aria-label="Taxes de quin hotel">
+          <button type="button" data-f="Tots">Els dos hotels</button>
+          <button type="button" data-f="City">City · Lisboa</button>
+          <button type="button" data-f="Resort">Resort · Algarve</button>
+        </div>
+        <div id="calc-rows"></div>
+        <button type="button" class="reset" id="reset">Torna als valors d'exemple</button>
+      </form>
+      <div class="calc-out" aria-live="polite">
+        <div class="out-num" id="out-arr">–</div>
+        <p class="out-of" id="out-of"></p>
+        <div class="meter" aria-hidden="true"><div id="out-bar" style="width:0"></div></div>
+        <p class="legend"><span><i style="background:var(--navy)"></i>Arribaran</span><span><i style="background:color-mix(in srgb,var(--accent) 40%,transparent)"></i>Es cancel·laran</span></p>
+        <p class="small" id="out-txt" style="margin-top:12px"></p>
+        <p class="small">Calculat amb la taxa real de cancel·lació de cada tram entre 2015 i 2017. És una estimació per al conjunt de reserves, no una predicció per a una reserva concreta.</p>
+      </div>
+    </div>
+    <h3>Tres accions per provar</h3>
+    <ol class="actions">
+      <li><strong>Preveure l'ocupació per trams.</strong> Descomptar de cada tram d'antelació la seva taxa de cancel·lació, en lloc de comptar totes les reserves com a segures.</li>
+      <li><strong>Reconfirmar les reserves llunyanes.</strong> Contactar-les uns dos mesos abans d'arribar, quan encara hi ha temps per tornar a vendre l'habitació.</li>
+      <li><strong>Provar un dipòsit parcial a més de sis mesos.</strong> Començar amb una part de les reserves i mesurar si la cancel·lació baixa abans d'estendre-ho.</li>
+    </ol>
+    <p class="limits"><strong>Limitacions.</strong> Són dades de dos hotels de Portugal entre 2015 i 2017, i mostren una relació, no una causa: l'antelació assenyala el risc, però no el provoca. Per això les accions s'han de provar abans d'aplicar-les a tot l'hotel.</p>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap meth">
+    <h2>Sobre les dades</h2>
+    <div class="cols">
+      <div><h3>Font</h3><p>Antonio, N., de Almeida, A. i Nunes, L. (2019). Hotel booking demand datasets. <em>Data in Brief</em>, 22, 41-49. Reserves amb arribada entre l'1 de juliol de 2015 i el 31 d'agost de 2017.</p></div>
+      <div><h3>Neteja</h3><p>De 119.390 reserves s'han eliminat les de 5 o més adults, nens o nadons; les de preu per nit ≤ 0&nbsp;€ o ≥ 1.000&nbsp;€; i les de 0 nits o sense hostes. En queden 117.395.</p></div>
+      <div><h3>Com s'ha comprovat</h3><p>El patró es manté per hotel, per canal de venda, per any i en clients individuals sense dipòsit. En una regressió logística que controla l'hotel, el canal, el dipòsit i el perfil del client, cada mes més d'antelació multiplica les odds de cancel·lació per 1,18.</p></div>
+      <div><h3>Eines</h3><p>R (tidyverse) per netejar i agregar les dades; D3.js per als gràfics; HTML, CSS i JavaScript per a la narrativa i la calculadora. Ingressos estimats com a preu mitjà per nit × nombre de nits.</p></div>
+    </div>
+  </div>
+</footer>
+
+<script src="dades.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const D = window.DADES;
+const loc = d3.formatLocale({decimal: ",", thousands: ".", grouping: [3], currency: ["", " €"]});
+const f0 = loc.format(",.0f"), f1 = loc.format(",.1f");
+const pct = v => (v < 10 ? f1(v) : f0(v)) + " %";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TRAMS = ["0-7 dies", "8-30 dies", "31-90 dies", "91-180 dies", "181-365 dies", "> 1 any"];
+const MESOS = {January: "al gener", February: "al febrer", March: "al març", April: "a l'abril", May: "al maig", June: "al juny",
+  July: "al juliol", August: "a l'agost", September: "al setembre", October: "a l'octubre", November: "al novembre", December: "al desembre"};
+const NOMS = {City: ["City Hotel", "Lisboa · hotel urbà"], Resort: ["Resort Hotel", "Algarve · hotel de costa"]};
+const ant = D.antelacio.filter(d => d.filtre === "Tots");
+const bigT = D.big.find(d => d.filtre === "Tots");
+
+function seg(id, current, cb) {
+  const g = document.getElementById(id);
+  const mark = f => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === f));
+  mark(current);
+  g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mark(b.dataset.f); cb(b.dataset.f); });
+}
+
+// 2 · Fitxes dels hotels
+document.getElementById("cards").innerHTML = D.hotels.map(h => {
+  const [nom, lloc] = NOMS[h.hotel] || [h.hotel, ""];
+  return `<article class="card"><h3>${esc(nom)}</h3><p class="place">${esc(lloc)}</p>
+    <p class="card-big">${esc(pct(h.pct_cancel))} <span>cancel·lades</span></p>
+    <dl><div><dt>Reserves</dt><dd>${esc(f0(h.reserves))}</dd></div>
+    <div><dt>Preu mitjà per nit</dt><dd>${esc(f0(h.adr_mitja))} €</dd></div>
+    <div><dt>Temporada</dt><dd>de ${esc(f0(h.adr_vall))} € ${esc(MESOS[h.mes_vall] || h.mes_vall)} a ${esc(f0(h.adr_pic))} € ${esc(MESOS[h.mes_pic] || h.mes_pic)}</dd></div>
+    <div><dt>Antelació mediana</dt><dd>${esc(f0(h.antelacio_mediana))} dies</dd></div></dl></article>`;
+}).join("");
+
+// 3 · Barres per antelació, amb passos
+const svgB = d3.select("#fig-barres svg");
+let stepNow = 0, B = null;
+function buildBars() {
+  const el = svgB.node(), W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  const narrow = W < 520, m = {t: 66, r: 6, b: narrow ? 46 : 34, l: 6};
+  const x = d3.scaleBand(TRAMS, [m.l, W - m.r]).padding(narrow ? .16 : .3);
+  const y = d3.scaleLinear([0, 72], [H - m.b, m.t]);
+  svgB.selectAll("*").remove();
+  svgB.append("line").attr("class", "base").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0));
+  const g = svgB.selectAll("g.b").data(ant).join("g").attr("class", (d, i) => "b " + (i === 0 ? "near" : i >= 4 ? "far" : "mid"));
+  g.append("rect").attr("x", d => x(d.tram)).attr("width", x.bandwidth()).attr("y", y(0)).attr("height", 0).attr("rx", 2);
+  g.append("text").attr("class", "val").attr("x", d => x(d.tram) + x.bandwidth() / 2).attr("y", d => y(d.pct_cancel) - 8)
+    .attr("text-anchor", "middle").attr("opacity", 0).text(d => pct(d.pct_cancel));
+  const lab = g.append("text").attr("class", "lab").attr("text-anchor", "middle").attr("y", y(0) + 20);
+  lab.each(function (d) {
+    const t = d3.select(this), cx = x(d.tram) + x.bandwidth() / 2;
+    const parts = narrow ? d.tram.split(/ (?=dies|any)/) : [d.tram];
+    parts.forEach((p, k) => t.append("tspan").attr("x", cx).attr("dy", k ? "1.15em" : 0).text(p));
+  });
+  const x4 = x(TRAMS[4]), x5 = x(TRAMS[5]) + x.bandwidth(), yb = y(68) - 34;
+  const br = svgB.append("g").attr("class", "brk").attr("opacity", 0);
+  br.append("path").attr("d", `M${x4},${yb + 8}V${yb}H${x5}V${yb + 8}`);
+  br.append("text").attr("x", x5).attr("y", yb - 8).attr("text-anchor", "end")
+    .text(narrow ? `${pct(bigT.pct_cancel_mes_6_mesos)} · ×${f0(bigT.rati)}` : `Més de 6 mesos: ${pct(bigT.pct_cancel_mes_6_mesos)} · ×${f0(bigT.rati)}`);
+  B = {x, y};
+}
+function applyStep(anim) {
+  if (!B) return;
+  const dur = anim && !reduce ? 650 : 0;
+  const vis = i => stepNow === 0 ? i === 0 : stepNow === 1 ? i <= 3 : true;
+  const first = stepNow === 1 ? 1 : stepNow === 2 ? 4 : 0;
+  svgB.selectAll("g.b").each(function (d, i) {
+    const g = d3.select(this), on = vis(i);
+    g.select("rect").transition().duration(dur).delay(dur && on ? Math.max(0, i - first) * 180 : 0)
+      .attr("y", on ? B.y(d.pct_cancel) : B.y(0)).attr("height", on ? B.y(0) - B.y(d.pct_cancel) : 0);
+    g.select(".val").transition().duration(dur).delay(dur && on ? Math.max(0, i - first) * 180 + 300 : 0).attr("opacity", on ? 1 : 0);
+  });
+  svgB.select(".brk").transition().duration(dur).delay(dur ? 700 : 0).attr("opacity", stepNow === 2 ? 1 : 0);
+}
+const roBars = new ResizeObserver(() => { buildBars(); applyStep(false); });
+roBars.observe(svgB.node());
+const steps = document.querySelectorAll(".step");
+if ("IntersectionObserver" in window) {
+  const ioSteps = new IntersectionObserver(es => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      steps.forEach(s => s.classList.toggle("on", s === e.target));
+      const s = +e.target.dataset.step;
+      if (s !== stepNow) { stepNow = s; applyStep(true); }
+    }
+  }, {rootMargin: "-45% 0px -45% 0px"});
+  steps.forEach(s => ioSteps.observe(s));
+} else { stepNow = 2; steps.forEach(s => s.classList.add("on")); }
+
+// 4 · Petits múltiples amb filtre d'hotel
+const GR = [["Online TA", "Agències online"], ["Offline TA/TO", "Agències i touroperadors"], ["Direct", "Reserva directa"],
+  ["Corporate", "Empreses"], ["Groups", "Grups"], ["Individuals sense dipòsit", "Clients individuals sense dipòsit"]];
+const ymax = Math.ceil(d3.max(D.robust, d => d.pct_cancel) / 10) * 10;
+let filtre = "Tots";
+const minis = document.getElementById("minis");
+minis.innerHTML = GR.map(([, nom], i) => `<div class="mini"><h3>${esc(nom)}</h3><p class="mini-cap" id="cap${i}"></p>
+  <div class="fig mini-fig"><svg id="mini${i}" role="img"></svg></div></div>`).join("");
+function drawMinis() {
+  GR.forEach(([k, nom], i) => {
+    const s = document.getElementById("mini" + i), W = s.clientWidth, H = s.clientHeight;
+    if (!W || !H) return;
+    const rows = TRAMS.map(t => D.robust.find(d => d.filtre === filtre && d.grup === k && d.tram === t) || {tram: t, pct_cancel: null, reserves: 0});
+    const v = rows.filter(d => d.pct_cancel != null);
+    const m = {t: 12, r: 48, b: 26, l: 48};
+    const x = d3.scalePoint(TRAMS, [m.l, W - m.r]), y = d3.scaleLinear([0, ymax], [H - m.b, m.t]);
+    const sv = d3.select(s); sv.selectAll("*").remove();
+    sv.append("line").attr("class", "ref").attr("x1", m.l - 6).attr("x2", W - m.r + 6).attr("y1", y(50)).attr("y2", y(50));
+    sv.append("text").attr("class", "reft").attr("x", m.l - 10).attr("y", y(50) + 4).attr("text-anchor", "end").text("50 %");
+    sv.append("path").attr("class", "ln").attr("d", d3.line().defined(d => d.pct_cancel != null).x(d => x(d.tram)).y(d => y(d.pct_cancel))(rows));
+    sv.selectAll("circle").data(v).join("circle").attr("cx", d => x(d.tram)).attr("cy", d => y(d.pct_cancel))
+      .attr("r", (d, j) => j === v.length - 1 ? 5 : 3.5).attr("class", (d, j) => j === v.length - 1 ? "last" : "pt")
+      .append("title").text(d => `${d.tram}: ${pct(d.pct_cancel)} cancel·lades (${f0(d.reserves)} reserves)`);
+    sv.append("text").attr("class", "xl").attr("x", x(TRAMS[0])).attr("y", H - 6).attr("text-anchor", "middle").text("0-7 dies");
+    sv.append("text").attr("class", "xl").attr("x", x(TRAMS[5])).attr("y", H - 6).attr("text-anchor", "middle").text("> 1 any");
+    if (!v.length) return;
+    const a = v[0], b = v[v.length - 1];
+    sv.append("text").attr("class", "vl").attr("x", x(a.tram) - 9).attr("y", y(a.pct_cancel) + 4).attr("text-anchor", "end").text(pct(a.pct_cancel));
+    sv.append("text").attr("class", "vl far").attr("x", x(b.tram) + 9).attr("y", y(b.pct_cancel) + 4).text(pct(b.pct_cancel));
+    document.getElementById("cap" + i).textContent = `De ${pct(a.pct_cancel)} a ${pct(b.pct_cancel)}`;
+    s.setAttribute("aria-label", `${nom}: la cancel·lació passa del ${pct(a.pct_cancel)} amb 0-7 dies al ${pct(b.pct_cancel)} amb ${b.tram}`);
+  });
+}
+const roMinis = new ResizeObserver(drawMinis);
+roMinis.observe(minis);
+seg("seg-robust", filtre, f => { filtre = f; drawMinis(); });
+
+// 5 · Quan es cancel·len
+const mx = d3.max(ant, d => d.mediana_dies_abans_cancel);
+document.getElementById("rows").innerHTML =
+  `<div class="r head"><span>Antelació</span><span>Dies entre la cancel·lació i l'arribada (mediana)</span><span style="text-align:right">Ingressos perduts</span></div>` +
+  ant.map((d, i) => `<div class="r${i >= 4 ? " risk" : ""}"><span class="rl">${esc(d.tram)}</span>
+    <span class="track"><span class="bar" style="--w:${(d.mediana_dies_abans_cancel / mx).toFixed(4)}"></span><span class="rv">${esc(f0(d.mediana_dies_abans_cancel))} ${d.mediana_dies_abans_cancel === 1 ? "dia" : "dies"}</span></span>
+    <span class="rm">${esc(f1(d.ingressos_perduts_M))} M€</span></div>`).join("");
+document.getElementById("callout").innerHTML =
+  `<div class="num" style="color:var(--navy)">${esc(pct(bigT.pct_reserves_mes_6_mesos))}</div><p>de les reserves es fan amb més de sis mesos d'antelació…</p>
+   <div class="num" style="color:var(--accent)">${esc(pct(bigT.pct_cancelacions_mes_6_mesos))}</div><p>…però hi ha el ${esc(pct(bigT.pct_cancelacions_mes_6_mesos))} de totes les cancel·lacions.</p>`;
+
+// 6 · Calculadora d'ocupació esperada
+const DEF = [10, 20, 30, 25, 20, 5];
+let calcF = "Tots", vals = DEF.slice();
+try {
+  const s = JSON.parse(localStorage.getItem("pac3-calc") || "null");
+  if (s && Array.isArray(s.v) && s.v.length === 6) vals = s.v.map(n => Math.max(0, Math.floor(+n) || 0));
+  if (s && ["Tots", "City", "Resort"].includes(s.f)) calcF = s.f;
+} catch (e) {}
+document.getElementById("calc-rows").innerHTML = TRAMS.map((t, i) => `<label class="cr" for="in${i}"><span class="cl">${esc(t)}</span>
+  <input id="in${i}" type="number" min="0" max="100000" step="1" inputmode="numeric" value="${vals[i]}"><span class="cp" id="cp${i}"></span></label>`).join("");
+function calc() {
+  let tot = 0, arr = 0;
+  TRAMS.forEach((t, i) => {
+    const r = D.antelacio.find(d => d.filtre === calcF && d.tram === t).pct_arriben / 100;
+    const n = Math.max(0, Math.floor(+document.getElementById("in" + i).value) || 0);
+    vals[i] = n; tot += n; arr += n * r;
+    const cp = document.getElementById("cp" + i);
+    cp.textContent = `${f0(r * 100)} % arriben → ${f0(n * r)}`;
+    cp.classList.toggle("risk", r < .5);
+  });
+  const share = tot ? arr / tot : 0;
+  document.getElementById("out-arr").textContent = tot ? f0(arr) : "–";
+  document.getElementById("out-of").textContent = tot ? `de ${f0(tot)} reserves arribaran` : "Escriu quantes reserves tens a cada tram";
+  document.getElementById("out-bar").style.width = (share * 100).toFixed(1) + "%";
+  document.getElementById("out-txt").textContent = tot ? `${pct(share * 100)} de les reserves · unes ${f0(tot - arr)} cancel·lacions previstes` : "";
+  try { localStorage.setItem("pac3-calc", JSON.stringify({f: calcF, v: vals})); } catch (e) {}
+}
+document.getElementById("calc").addEventListener("input", calc);
+document.getElementById("calc").addEventListener("submit", e => e.preventDefault());
+document.getElementById("reset").addEventListener("click", () => { DEF.forEach((n, i) => document.getElementById("in" + i).value = n); calc(); });
+seg("seg-calc", calcF, f => { calcF = f; calc(); });
+calc();
+}
+</script>
+</body>
+</html>
